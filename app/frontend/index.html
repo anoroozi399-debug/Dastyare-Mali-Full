@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#315C49">
+    <title>دستیار مالی من</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+</head>
+
+<body>
+
+    <div class="container">
+
+        <header class="header">
+            <div>
+                <h1>دستیار مالی من</h1>
+                <p>مدیریت ساده و هوشمند پولت 🌿</p>
+            </div>
+        </header>
+
+        <section class="summary-card">
+            <div class="summary-top">
+                <span>موجودی کل</span>
+                <div class="balance-icon">👛</div>
+            </div>
+
+            <div class="summary-bottom">
+                <h2 id="totalBalance">۰ ریال</h2>
+                <span>مجموع درآمدها منهای هزینه‌ها</span>
+                <div class="meter"><i id="spendBar"></i></div>
+                <span id="spendText"></span>
+            </div>
+        </section>
+
+        <section class="stats">
+            <div class="stat-card income-card">
+                <div class="stat-icon">💵</div>
+                <div>
+                    <p>درآمد این ماه</p>
+                    <h3 id="monthlyIncome">۰ ریال</h3>
+                </div>
+            </div>
+
+            <div class="stat-card expense-card">
+                <div class="stat-icon">💸</div>
+                <div>
+                    <p>هزینه این ماه</p>
+                    <h3 id="monthlyExpense">۰ ریال</h3>
+                </div>
+            </div>
+        </section>
+
+        <section class="settings-card">
+            <label for="displayUnit">واحد نمایش مبالغ</label>
+            <select id="displayUnit">
+                <option value="rial">ریال</option>
+                <option value="toman">تومان</option>
+            </select>
+            <p class="hint">مبالغ به ریال ذخیره می‌شوند؛ فقط نحوه نمایش قابل تغییر است.</p>
+        </section>
+
+        <section class="form-card">
+            <h2 id="formTitle">ثبت تراکنش جدید</h2>
+
+            <form id="transactionForm">
+
+                <div class="form-group">
+                    <label for="transactionType">نوع تراکنش</label>
+                    <select id="transactionType" required>
+                        <option value="expense">هزینه</option>
+                        <option value="income">درآمد</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
+                    <label for="transactionTitle">عنوان</label>
+                    <input
+                        type="text"
+                        id="transactionTitle"
+                        placeholder="مثلاً خرید مواد غذایی"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="transactionAmount">مبلغ به ریال</label>
+                    <input
+                        type="number"
+                        inputmode="numeric"
+                        id="transactionAmount"
+                        placeholder="مثلاً ۵۰۰۰۰۰۰"
+                        min="1"
+                        step="1"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="transactionCategory">دسته‌بندی</label>
+                    <select id="transactionCategory" required>
+                        <option value="food">🍔 خوراک</option>
+                        <option value="transport">🚗 حمل و نقل</option>
+                        <option value="shopping">🛍️ خرید</option>
+                        <option value="health">💊 سلامت</option>
+                        <option value="entertainment">🎬 تفریح</option>
+                        <option value="bills">🧾 قبوض</option>
+                        <option value="salary">💵 حقوق</option>
+                        <option value="installment">📅 قسط</option>
+                        <option value="other">📦 سایر</option>
+                    </select>
+                </div>
+
+                <button type="submit" id="submitButton" class="submit-button">
+                    ثبت تراکنش
+                </button>
+
+                <button
+                    type="button"
+                    id="cancelEditButton"
+                    class="cancel-button"
+                    hidden
+                >
+                    انصراف از ویرایش
+                </button>
+
+            </form>
+        </section>
+
+        <section class="transactions-card">
+            <div class="transactions-header">
+                <h2>تراکنش‌های اخیر</h2>
+                <span id="transactionCount">۰ تراکنش</span>
+            </div>
+
+            <div id="transactionList">
+                <p class="empty-message">هنوز تراکنشی ثبت نکرده‌ای.</p>
+            </div>
+        </section>
+
+        <section class="transactions-card report-card">
+            <h2>گزارش ماهانه</h2>
+            <div class="form-group">
+                <select id="reportMonth" aria-label="انتخاب ماه"></select>
+            </div>
+            <p id="reportSummary"></p>
+
+            <h2>مخارج بر اساس دسته</h2>
+            <div id="categoryReport"></div>
+
+            <h2>درآمد و هزینه ۶ ماه اخیر</h2>
+            <div id="chart" class="chart"></div>
+            <p class="legend"><i class="in"></i> درآمد <i class="out"></i> هزینه</p>
+        </section>
+
+    </div>
+
+    <script>
+        // Storage
+        const STORAGE_KEY = "finance_transactions_rial";
+        const OLD_STORAGE_KEYS = [
+            "finance_transactions",
+            "finance_expenses"
+        ];
+        const DISPLAY_KEY = "finance_display_unit";
+
+        // Category icons
+        const categoryIcons = {
+            food: "🍔",
+            transport: "🚗",
+            shopping: "🛍️",
+            health: "💊",
+            entertainment: "🎬",
+            bills: "🧾",
+            salary: "💵",
+            installment: "📅",
+            "قسط": "📅",
+            other: "📦"
+        };
+
+        // Category names
+        const categoryNames = {
+            food: "خوراک",
+            transport: "حمل و نقل",
+            shopping: "خرید",
+            health: "سلامت",
+            entertainment: "تفریح",
+            bills: "قبوض",
+            salary: "حقوق",
+            installment: "قسط",
+            "قسط": "قسط",
+            other: "سایر"
+        };
+
+        // Automatic category suggestions
+        const categoryRules = {
+            food: [
+                "غذا", "ناهار", "شام", "صبحانه",
+                "رستوران", "سوپرمارکت", "میوه",
+                "نان", "شیر", "قهوه", "خوراک"
+            ],
+            transport: [
+                "تاکسی", "اسنپ", "تپسی", "بنزین",
+                "ماشین", "اتوبوس", "مترو", "کرایه"
+            ],
+            shopping: [
+                "خرید", "لباس", "کفش", "کیف",
+                "لوازم", "خرید اینترنتی"
+            ],
+            health: [
+                "دکتر", "دارو", "درمان", "بیمارستان",
+                "آزمایش", "پزشک", "داروخانه"
+            ],
+            entertainment: [
+                "سینما", "فیلم", "بازی", "تفریح",
+                "مسافرت", "کنسرت", "گردش"
+            ],
+            bills: [
+                "قبض", "برق", "آب", "گاز",
+                "اینترنت", "شارژ", "تلفن"
+            ],
+            salary: [
+                "حقوق", "دستمزد", "درآمد کاری",
+                "حقوق ماهانه"
+            ],
+            installment: [
+                "قسط", "اقساط", "وام",
+                "پرداخت قسط", "بدهی قسط"
+            ]
+        };
+
+        // Elements
+        const transactionForm = document.getElementById("transactionForm");
+        const transactionType = document.getElementById("transactionType");
+        const transactionTitle = document.getElementById("transactionTitle");
+        const transactionAmount = document.getElementById("transactionAmount");
+        const transactionCategory = document.getElementById("transactionCategory");
+        const transactionList = document.getElementById("transactionList");
+        const displayUnit = document.getElementById("displayUnit");
+        const submitButton = document.getElementById("submitButton");
+        const cancelEditButton = document.getElementById("cancelEditButton");
+
+        let transactions = [];
+        let editingId = null;
+        let currentUnit = "rial";
+
+        // Persian digits
+        function toPersianDigits(value) {
+            return String(value).replace(/\d/g, digit => "۰۱۲۳۴۵۶۷۸۹"[digit]);
+        }
+
+        // Money formatting
+        function formatMoney(amount) {
+            let value = Number(amount) || 0;
+
+            if (currentUnit === "toman") {
+                value /= 10;
+            }
+
+            const formatted = new Intl.NumberFormat("fa-IR", {
+                maximumFractionDigits: 0
+            }).format(value);
+
+            return currentUnit === "toman"
+                ? `${formatted} تومان`
+                : `${formatted} ریال`;
+        }
+
+        // Unique ID
+        function createId() {
+            return Date.now().toString() +
+                Math.random().toString(36).slice(2, 8);
+        }
+
+        // Save data
+        function saveTransactions() {
+            localStorage.setItem(
+                STORAGE_KEY,
+                JSON.stringify(transactions)
+            );
+        }
+
+        // Load data and migrate old records if needed
+        function loadTransactions() {
+            const savedData = localStorage.getItem(STORAGE_KEY);
+
+            if (savedData) {
+                try {
+                    const parsed = JSON.parse(savedData);
+                    transactions = Array.isArray(parsed) ? parsed : [];
+                } catch (error) {
+                    console.error("Could not read saved transactions:", error);
+                    transactions = [];
+                }
+                return;
+            }
+
+            for (const oldKey of OLD_STORAGE_KEYS) {
+                const oldData = localStorage.getItem(oldKey);
+
+                if (!oldData) continue;
+
+                try {
+                    const oldTransactions = JSON.parse(oldData);
+
+                    if (Array.isArray(oldTransactions)) {
+                        transactions = oldTransactions.map(item => ({
+                            ...item,
+                            amount: Number(item.amount) * 10,
+                            type: item.type || "expense",
+                            category: item.category || "other",
+                            id: item.id || createId()
+                        }));
+
+                        saveTransactions();
+                        return;
+                    }
+                } catch (error) {
+                    console.error("Could not migrate old data:", error);
+                }
+            }
+
+            transactions = [];
+        }
+
+        // Display preference
+        function loadDisplayUnit() {
+            const savedUnit = localStorage.getItem(DISPLAY_KEY);
+
+            if (savedUnit === "rial" || savedUnit === "toman") {
+                currentUnit = savedUnit;
+            }
+
+            displayUnit.value = currentUnit;
+        }
+
+        // Suggest category
+        function suggestCategory(title) {
+            const normalizedTitle = title.trim().toLowerCase();
+
+            for (const [category, keywords] of Object.entries(categoryRules)) {
+                if (keywords.some(keyword => normalizedTitle.includes(keyword))) {
+                    return category;
+                }
+            }
+
+            return "other";
+        }
+
+        transactionTitle.addEventListener("input", function () {
+            if (this.value.trim() !== "") {
+                transactionCategory.value = suggestCategory(this.value);
+            }
+        });
+
+        transactionType.addEventListener("change", function () {
+            if (this.value === "income") {
+                transactionCategory.value = "salary";
+            } else if (transactionCategory.value === "salary") {
+                transactionCategory.value = "food";
+            }
+        });
+
+        // Submit transaction
+        transactionForm.addEventListener("submit", function (event) {
+            event.preventDefault();
+
+            const title = transactionTitle.value.trim();
+            const amount = Number(transactionAmount.value);
+            const type = transactionType.value;
+            const category = transactionCategory.value;
+
+            if (!title || !Number.isFinite(amount) || amount <= 0) {
+                alert("لطفاً عنوان و مبلغ معتبر وارد کن.");
+                return;
+            }
+
+            const oldTransaction = editingId
+                ? transactions.find(item => item.id === editingId)
+                : null;
+
+            const transaction = {
+                id: editingId || createId(),
+                title,
+                amount,
+                type,
+                category,
+                date: oldTransaction
+                    ? oldTransaction.date
+                    : new Date().toISOString()
+            };
+
+            if (editingId) {
+                transactions = transactions.map(item =>
+                    item.id === editingId ? transaction : item
+                );
+            } else {
+                transactions.unshift(transaction);
+            }
+
+            saveTransactions();
+            resetForm();
+            renderApp();
+        });
+
+        // Reset form
+        function resetForm() {
+            transactionForm.reset();
+            editingId = null;
+
+            document.getElementById("formTitle").textContent =
+                "ثبت تراکنش جدید";
+
+            submitButton.textContent = "ثبت تراکنش";
+            cancelEditButton.hidden = true;
+
+            transactionType.value = "expense";
+            transactionCategory.value = "food";
+        }
+
+        cancelEditButton.addEventListener("click", resetForm);
+
+        // Edit transaction
+        function editTransaction(id) {
+            const transaction = transactions.find(item => item.id === id);
+            if (!transaction) return;
+
+            editingId = id;
+            transactionTitle.value = transaction.title;
+            transactionAmount.value = transaction.amount;
+            transactionType.value = transaction.type;
+
+            const category = transaction.category === "قسط"
+                ? "installment"
+                : transaction.category;
+
+            transactionCategory.value = category;
+
+            document.getElementById("formTitle").textContent =
+                "ویرایش تراکنش";
+
+            submitButton.textContent = "ذخیره تغییرات";
+            cancelEditButton.hidden = false;
+
+            document.getElementById("formTitle").scrollIntoView({
+                behavior: "smooth",
+                block: "center"
+            });
+        }
+
+        // Delete transaction
+        function deleteTransaction(id) {
+            if (!confirm("آیا از حذف این تراکنش مطمئنی؟")) return;
+
+            transactions = transactions.filter(item => item.id !== id);
+
+            if (editingId === id) {
+                resetForm();
+            }
+
+            saveTransactions();
+            renderApp();
+        }
+
+        // Format date
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+
+            if (Number.isNaN(date.getTime())) return "";
+
+            return new Intl.DateTimeFormat("fa-IR", {
+                year: "numeric",
+                month: "short",
+                day: "numeric"
+            }).format(date);
+        }
+
+        // Persian (Jalali) month key
+        const monthKey = date => new Intl.DateTimeFormat("fa-IR-u-ca-persian", {
+            year: "numeric",
+            month: "numeric"
+        }).format(date);
+
+        // Calculate totals
+        function calculateStatistics() {
+            const now = new Date();
+
+            let monthlyIncome = 0;
+            let monthlyExpense = 0;
+            let totalIncome = 0;
+            let totalExpense = 0;
+
+            transactions.forEach(item => {
+                const amount = Number(item.amount) || 0;
+
+                if (item.type === "income") {
+                    totalIncome += amount;
+                } else {
+                    totalExpense += amount;
+                }
+
+                const date = new Date(item.date);
+
+                if (!Number.isNaN(date.getTime()) && monthKey(date) === monthKey(now)) {
+                    if (item.type === "income") {
+                        monthlyIncome += amount;
+                    } else {
+                        monthlyExpense += amount;
+                    }
+                }
+            });
+
+            document.getElementById("totalBalance").textContent =
+                formatMoney(totalIncome - totalExpense);
+
+            document.getElementById("monthlyIncome").textContent =
+                formatMoney(monthlyIncome);
+
+            document.getElementById("monthlyExpense").textContent =
+                formatMoney(monthlyExpense);
+
+            const percent = monthlyIncome
+                ? Math.round(monthlyExpense / monthlyIncome * 100)
+                : 0;
+
+            document.getElementById("spendBar").style.width =
+                Math.min(percent, 100) + "%";
+
+            document.getElementById("spendText").textContent = monthlyIncome
+                ? `${toPersianDigits(percent)}٪ درآمد این ماه خرج شده`
+                : "برای این ماه درآمدی ثبت نشده";
+        }
+
+        // Escape HTML
+        function escapeHTML(value) {
+            return String(value).replace(/[&<>"']/g, char => ({
+                "&": "&amp;",
+                "<": "&lt;",
+                ">": "&gt;",
+                '"': "&quot;",
+                "'": "&#039;"
+            })[char]);
+        }
+
+        // Render transactions
+        function renderTransactions() {
+            document.getElementById("transactionCount").textContent =
+                toPersianDigits(transactions.length) + " تراکنش";
+
+            if (transactions.length === 0) {
+                transactionList.innerHTML = `
+                    <p class="empty-message">
+                        هنوز تراکنشی ثبت نکرده‌ای.
+                    </p>
+                `;
+                return;
+            }
+
+            transactionList.innerHTML = transactions.map(item => {
+                const category = String(item.category || "other").trim();
+
+                const icon = categoryIcons[category] || "📦";
+                const categoryName = categoryNames[category] || "سایر";
+
+                const isIncome = item.type === "income";
+                const amountClass = isIncome
+                    ? "income-amount"
+                    : "expense-amount";
+
+                const sign = isIncome ? "+" : "−";
+
+                return `
+                    <div class="transaction-item">
+
+                        <div class="transaction-icon">${icon}</div>
+
+                        <div class="transaction-right">
+                            <h3>${escapeHTML(item.title)}</h3>
+                            <p>
+                                ${categoryName}
+                                •
+                                ${formatDate(item.date)}
+                            </p>
+                        </div>
+
+                        <div class="transaction-left">
+                            <strong class="${amountClass}">
+                                ${sign}${formatMoney(item.amount)}
+                            </strong>
+
+                            <div class="transaction-actions">
+                                <button
+                                    type="button"
+                                    onclick="editTransaction('${item.id}')"
+                                    aria-label="ویرایش"
+                                    title="ویرایش"
+                                >✏️</button>
+
+                                <button
+                                    type="button"
+                                    onclick="deleteTransaction('${item.id}')"
+                                    aria-label="حذف"
+                                    title="حذف"
+                                >🗑️</button>
+                            </div>
+                        </div>
+
+                    </div>
+                `;
+            }).join("");
+        }
+
+        // Reports
+        const reportMonth = document.getElementById("reportMonth");
+
+        function recentMonths(count) {
+            const months = [];
+            const date = new Date();
+            date.setHours(12, 0, 0, 0);
+
+            while (months.length < count) {
+                const key = monthKey(date);
+
+                if (!months.some(m => m.key === key)) {
+                    months.push({
+                        key,
+                        name: new Intl.DateTimeFormat("fa-IR-u-ca-persian", { month: "long" }).format(date),
+                        year: new Intl.DateTimeFormat("fa-IR-u-ca-persian", { year: "numeric" }).format(date)
+                    });
+                }
+
+                date.setDate(date.getDate() - 1);
+            }
+
+            return months;
+        }
+
+        function monthItems(key) {
+            return transactions.filter(item => {
+                const date = new Date(item.date);
+                return !Number.isNaN(date.getTime()) && monthKey(date) === key;
+            });
+        }
+
+        function sumType(items, type) {
+            return items
+                .filter(item => (item.type === "income") === (type === "income"))
+                .reduce((total, item) => total + (Number(item.amount) || 0), 0);
+        }
+
+        function renderReports() {
+            const months = recentMonths(12);
+            const selected = reportMonth.value || months[0].key;
+
+            reportMonth.innerHTML = months
+                .map(m => `<option value="${m.key}">${m.name} ${m.year}</option>`)
+                .join("");
+            reportMonth.value = selected;
+
+            const items = monthItems(selected);
+            const income = sumType(items, "income");
+            const expense = sumType(items, "expense");
+
+            document.getElementById("reportSummary").innerHTML = `
+                درآمد: <b class="income-amount">${formatMoney(income)}</b><br>
+                هزینه: <b class="expense-amount">${formatMoney(expense)}</b><br>
+                مانده: <b>${formatMoney(income - expense)}</b>
+            `;
+
+            // Expenses by category
+            const totals = items
+                .filter(item => item.type !== "income")
+                .reduce((result, item) => {
+                    let category = item.category === "قسط" ? "installment" : item.category;
+                    if (!categoryNames[category]) category = "other";
+                    result[category] = (result[category] || 0) + (Number(item.amount) || 0);
+                    return result;
+                }, {});
+
+            const rows = Object.entries(totals)
+                .sort((a, b) => b[1] - a[1])
+                .map(([category, total]) => {
+                    const percent = Math.round(total / expense * 100);
+
+                    return `
+                        <div class="category-row">
+                            <span>${categoryIcons[category]} ${categoryNames[category]}</span>
+                            <span>${formatMoney(total)} (${toPersianDigits(percent)}٪)</span>
+                            <div class="track"><i style="width:${percent}%"></i></div>
+                        </div>
+                    `;
+                });
+
+            document.getElementById("categoryReport").innerHTML =
+                rows.join("") || '<p class="empty-message">هزینه‌ای در این ماه نیست.</p>';
+
+            // Chart
+            const data = months.slice(0, 6).reverse().map(m => {
+                const list = monthItems(m.key);
+                return {
+                    name: m.name,
+                    income: sumType(list, "income"),
+                    expense: sumType(list, "expense")
+                };
+            });
+
+            const max = Math.max(1, ...data.map(d => Math.max(d.income, d.expense)));
+
+            document.getElementById("chart").innerHTML = data.map(d => `
+                <div class="chart-month">
+                    <div class="bars">
+                        <i class="in" style="height:${d.income / max * 100}%" title="${formatMoney(d.income)}"></i>
+                        <i class="out" style="height:${d.expense / max * 100}%" title="${formatMoney(d.expense)}"></i>
+                    </div>
+                    <small>${d.name}</small>
+                </div>
+            `).join("");
+        }
+
+        reportMonth.addEventListener("change", renderReports);
+
+        // Render application
+        function renderApp() {
+            calculateStatistics();
+            renderTransactions();
+            renderReports();
+        }
+
+        // Change display unit
+        displayUnit.addEventListener("change", function () {
+            currentUnit = this.value;
+            localStorage.setItem(DISPLAY_KEY, currentUnit);
+            renderApp();
+        });
+
+        // Start
+        loadTransactions();
+        loadDisplayUnit();
+        renderApp();
+
+    </script>
+
+</body>
+</html>
+
